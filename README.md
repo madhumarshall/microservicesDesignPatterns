@@ -20,6 +20,11 @@ Ubuntu/WSL:
 
 ```bash
 python3 /mnt/c/Agents/microservicesDesignPatterns/runManually.py
+cd /mnt/c/Agents/microservicesDesignPatterns
+./runManually.py
+./runManuallyUi.sh
+# Permission-safe fallback:
+bash ./runManuallyUi.sh
 ```
 
 Run the dependency-free browser UI (examples are displayed, never executed):
