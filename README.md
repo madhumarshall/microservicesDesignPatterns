@@ -1,0 +1,109 @@
+# Microservices Architecture and Design Patterns
+
+A terminal-first Java/Python explorer for 28 common microservice architecture and design patterns.
+
+## Start
+
+Windows:
+
+```powershell
+python C:\Agents\microservicesDesignPatterns\runManually.py
+```
+
+Git Bash:
+
+```bash
+python /c/Agents/microservicesDesignPatterns/runManually.py
+```
+
+Ubuntu/WSL:
+
+```bash
+python3 /mnt/c/Agents/microservicesDesignPatterns/runManually.py
+```
+
+## Groups
+
+1. Decomposition and Routing - 4
+2. Service Communication - 4
+3. Data and Consistency - 6
+4. Resilience and Traffic Control - 6
+5. Discovery and Delivery - 4
+6. Observability and Security - 4
+
+Examples include Bounded Context, API Gateway, BFF, Strangler Fig, messaging, Pub/Sub, Saga, Transactional Outbox, CQRS, Event Sourcing, Circuit Breaker, Retry, Timeout, Bulkhead, Rate Limiting, Idempotency, Service Discovery, Sidecar, External Config, Blue-Green/Canary, Distributed Tracing, Health Checks, centralized auth, and Cache-Aside.
+
+## What each pattern provides
+
+- Intent
+- Problem solved
+- Participants/roles
+- Interaction flow
+- Practical use cases
+- Tradeoffs
+- Complete Java snippet
+- Complete Python snippet
+- Clipboard copy action
+- Paced live line/function/local tracing
+
+Every menu provides Back and Exit. Language selection comes first, then category, pattern, and learning action.
+
+## Copy a snippet
+
+Inside the menu choose:
+
+```text
+Copy snippet to clipboard
+```
+
+Direct command:
+
+```bash
+python runManually.py --language java --pattern api_gateway --copy-snippet
+python runManually.py --language python --pattern circuit_breaker --copy-snippet
+```
+
+Windows uses PowerShell `Set-Clipboard`. Linux/macOS use `pbcopy`, `wl-copy`, or `xclip` when available. If no clipboard utility exists, the snippet is saved in the user's cache directory and that path is printed.
+
+## View or save
+
+```bash
+python runManually.py --language java --pattern transactional_outbox --show-snippet
+python runManually.py --language python --pattern saga_orchestration --show-snippet --save-snippet C:\temp\saga.py
+```
+
+## Live execution
+
+```bash
+python runManually.py --language python --pattern circuit_breaker --live --live-delay 0.8
+python runManually.py --language java --pattern idempotent_consumer --live --live-manual
+```
+
+Python uses `sys.settrace`. Java uses `javac`, `javap`, and `jdb`; without `jdb`, the Java snippet still executes normally and the tool limitation is reported.
+
+## Utility
+
+```bash
+python runManually.py --list --language java
+python runManually.py --list --language python
+python runManually.py --doctor
+```
+
+No pip/npm packages are required. Java is required only for Java compilation/runtime; the Python side remains usable without a JDK.
+
+## Modular layout
+
+- `runManually.py`: menus, clipboard, and presentation.
+- `catalog.py`: catalog loading and validation.
+- `data/patterns.json`: grouped architecture metadata.
+- `snippets/java_catalog.py`: 28 Java snippets.
+- `snippets/python_catalog.py`: 28 Python snippets.
+- `snippets/languages.py`: language routing.
+- `live_debugger.py`: Python/JDB live tracing.
+- `tests/test_app.py`: complete-program, runtime, and CLI tests.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```

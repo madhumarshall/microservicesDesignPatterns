@@ -1,0 +1,320 @@
+{
+  "groups": [
+    {
+      "name": "Decomposition and Routing",
+      "summary": "Shape service boundaries and control how clients reach capabilities.",
+      "items": [
+        {
+          "id": "bounded_context",
+          "name": "Bounded Context",
+          "intent": "Keep a domain model and its language consistent inside one explicit service boundary.",
+          "problem": "A single shared model grows ambiguous and changes in every team affect every service.",
+          "roles": ["Domain context", "Published language", "Context mapping"],
+          "flow": "Each context owns its model; services exchange stable commands/events rather than internal objects.",
+          "useCases": ["Order versus billing models", "Customer identity boundaries", "Independent team ownership"],
+          "tradeoffs": ["Clear ownership and autonomy", "Requires translation and explicit integration contracts"]
+        },
+        {
+          "id": "api_gateway",
+          "name": "API Gateway",
+          "intent": "Provide one client entry point for routing, authentication, rate limiting, and response policy.",
+          "problem": "Clients should not know every internal service endpoint or duplicate cross-cutting policy.",
+          "roles": ["Client", "Gateway", "Downstream services"],
+          "flow": "The gateway validates the request, maps the route, invokes a service, and applies response policy.",
+          "useCases": ["Public APIs", "Mobile/web backends", "Authentication and throttling"],
+          "tradeoffs": ["Centralized edge policy", "Can become a bottleneck or overloaded domain layer"]
+        },
+        {
+          "id": "bff",
+          "name": "Backend for Frontend",
+          "intent": "Give each client experience a focused backend API shaped for its display and workflow.",
+          "problem": "Web, mobile, and partner clients need different aggregations and payloads.",
+          "roles": ["Client", "BFF", "Domain services"],
+          "flow": "The BFF aggregates domain calls, translates responses, and returns a client-specific view model.",
+          "useCases": ["Mobile home screen", "Admin portals", "Partner dashboards"],
+          "tradeoffs": ["Optimized client APIs", "More deployment surfaces and duplicate aggregation logic"]
+        },
+        {
+          "id": "strangler_fig",
+          "name": "Strangler Fig Migration",
+          "intent": "Incrementally replace a legacy system by routing selected capabilities to new services.",
+          "problem": "A big-bang rewrite is risky and prevents continuous delivery.",
+          "roles": ["Facade/router", "Legacy system", "New capability service"],
+          "flow": "A routing layer sends migrated paths to the new service and all other paths to the legacy system.",
+          "useCases": ["Monolith decomposition", "Legacy API replacement", "Incremental data ownership migration"],
+          "tradeoffs": ["Low-risk incremental migration", "Temporary routing and data coexistence complexity"]
+        }
+      ]
+    },
+    {
+      "name": "Service Communication",
+      "summary": "Choose request/reply or asynchronous interaction without creating hidden coupling.",
+      "items": [
+        {
+          "id": "request_reply",
+          "name": "Request/Reply",
+          "intent": "Call another service synchronously when an immediate result is required.",
+          "problem": "A workflow cannot continue until it receives a response.",
+          "roles": ["Caller", "Provider", "Contract", "Timeout"],
+          "flow": "The caller sends a typed request, waits within a deadline, validates the response, and handles failure.",
+          "useCases": ["Read APIs", "Checkout validation", "User profile lookup"],
+          "tradeoffs": ["Simple control flow", "Creates availability and latency coupling"]
+        },
+        {
+          "id": "async_messaging",
+          "name": "Asynchronous Messaging",
+          "intent": "Exchange commands or events through a broker without waiting for the consumer to finish.",
+          "problem": "The producer should continue even when a consumer is slow or temporarily unavailable.",
+          "roles": ["Producer", "Broker", "Consumer", "Queue/topic"],
+          "flow": "The producer publishes a durable message; consumers acknowledge only after successful processing.",
+          "useCases": ["Order fulfillment", "Email jobs", "Batch workflows"],
+          "tradeoffs": ["Loose temporal coupling", "Requires retries, ordering policy, and observability"]
+        },
+        {
+          "id": "publish_subscribe",
+          "name": "Publish/Subscribe",
+          "intent": "Broadcast an event to multiple independently interested subscribers.",
+          "problem": "A publisher should not know every downstream reaction to a business change.",
+          "roles": ["Publisher", "Topic", "Subscriber groups"],
+          "flow": "The publisher emits a domain event; every subscription group receives its own durable copy.",
+          "useCases": ["Order-created event", "Cache invalidation", "Analytics fan-out"],
+          "tradeoffs": ["Extensible fan-out", "Event contracts and duplicate handling become critical"]
+        },
+        {
+          "id": "saga_choreography",
+          "name": "Saga Choreography",
+          "intent": "Coordinate a distributed workflow through events, with no central orchestrator.",
+          "problem": "One transaction spans several services but each service must retain local ownership.",
+          "roles": ["Participants", "Events", "Compensating actions"],
+          "flow": "Each participant reacts to an event, performs local work, and publishes the next event or compensation request.",
+          "useCases": ["Order-inventory-payment flow", "Travel booking", "Account onboarding"],
+          "tradeoffs": ["Highly decoupled participants", "Workflow behavior can be difficult to visualize and debug"]
+        }
+      ]
+    },
+    {
+      "name": "Data and Consistency",
+      "summary": "Keep service-owned data consistent across local transactions and asynchronous boundaries.",
+      "items": [
+        {
+          "id": "database_per_service",
+          "name": "Database per Service",
+          "intent": "Give each service exclusive ownership of its schema and data writes.",
+          "problem": "Shared tables silently couple deployments, models, and teams.",
+          "roles": ["Service", "Private schema/database", "Published API/event"],
+          "flow": "Other services request or subscribe to data; they never update the owner's tables directly.",
+          "useCases": ["Independent schemas", "Polyglot persistence", "Team autonomy"],
+          "tradeoffs": ["Strong ownership and deployability", "Cross-service queries and consistency require explicit design"]
+        },
+        {
+          "id": "transactional_outbox",
+          "name": "Transactional Outbox",
+          "intent": "Atomically commit a state change and its outbound event record.",
+          "problem": "Publishing after a database commit can lose events or publish without persisted state.",
+          "roles": ["Business table", "Outbox table", "Relay/publisher"],
+          "flow": "One local transaction writes business data and an outbox row; a relay safely publishes the row later.",
+          "useCases": ["Reliable order events", "Audit/event publication", "Payment status changes"],
+          "tradeoffs": ["Avoids dual-write loss", "Requires relay, deduplication, and cleanup"]
+        },
+        {
+          "id": "saga_orchestration",
+          "name": "Saga Orchestration",
+          "intent": "Coordinate a distributed workflow from one explicit orchestrator.",
+          "problem": "A long-running flow spans several services and needs visible state plus compensations.",
+          "roles": ["Orchestrator", "Participants", "Commands", "Compensations"],
+          "flow": "The orchestrator sends a command, records progress, and triggers the next step or rollback.",
+          "useCases": ["Checkout", "Travel reservation", "Loan application"],
+          "tradeoffs": ["Clear workflow state and recovery", "Orchestrator coupling and operational importance"]
+        },
+        {
+          "id": "cqrs",
+          "name": "CQRS",
+          "intent": "Separate write commands and read queries when their models have different needs.",
+          "problem": "A single transactional model is poor for both update rules and optimized queries.",
+          "roles": ["Command side", "Read side", "Projection"],
+          "flow": "Commands enforce domain rules; events update one or more read projections asynchronously.",
+          "useCases": ["High-read dashboards", "Complex write domains", "Independent read scaling"],
+          "tradeoffs": ["Optimized models and scaling", "Eventual consistency and synchronization complexity"]
+        },
+        {
+          "id": "event_sourcing",
+          "name": "Event Sourcing",
+          "intent": "Persist every state transition as an ordered event stream and rebuild state by replay.",
+          "problem": "The current row loses why/how state changed and cannot provide an audit timeline.",
+          "roles": ["Aggregate", "Event store", "Projection"],
+          "flow": "Commands append immutable events; current state and read models are rebuilt from the stream.",
+          "useCases": ["Ledgers", "Auditable workflows", "Temporal reconstruction"],
+          "tradeoffs": ["Complete history and traceability", "Migration, versioning, replay, and tooling complexity"]
+        },
+        {
+          "id": "idempotent_consumer",
+          "name": "Idempotent Consumer",
+          "intent": "Process the same message safely even when it is delivered multiple times.",
+          "problem": "Broker delivery is often at-least-once, so a retry can repeat a side effect.",
+          "roles": ["Message ID", "Processed-message store", "Consumer"],
+          "flow": "The consumer records/checks the message ID atomically with its side effect and skips duplicates.",
+          "useCases": ["Payment events", "Inventory updates", "Email/job consumers"],
+          "tradeoffs": ["Reliable duplicate handling", "Needs durable ID storage and retention policy"]
+        }
+      ]
+    },
+    {
+      "name": "Resilience and Traffic Control",
+      "summary": "Prevent failures and traffic spikes from cascading through distributed systems.",
+      "items": [
+        {
+          "id": "circuit_breaker",
+          "name": "Circuit Breaker",
+          "intent": "Stop repeated calls to a failing dependency and probe recovery gradually.",
+          "problem": "A slow/unavailable dependency consumes threads and retries during an outage.",
+          "roles": ["Closed", "Open", "Half-open", "Call wrapper"],
+          "flow": "Failures open the circuit; calls fail fast until a probe window tests recovery.",
+          "useCases": ["Remote APIs", "Database dependencies", "Third-party services"],
+          "tradeoffs": ["Protects capacity and recovery", "Requires thresholds, fallbacks, and observability"]
+        },
+        {
+          "id": "retry_backoff",
+          "name": "Retry with Backoff",
+          "intent": "Retry transient failures with controlled delay, caps, and jitter.",
+          "problem": "Immediate repeated retries amplify an outage and ignore recovery time.",
+          "roles": ["Operation", "Retry policy", "Backoff/jitter", "Deadline"],
+          "flow": "Retry only allowed failures until a time/attempt budget ends, increasing delay with jitter.",
+          "useCases": ["Network errors", "429/503 responses", "Temporary locks"],
+          "tradeoffs": ["Handles transient failures", "Unsafe for non-idempotent writes and retry storms"]
+        },
+        {
+          "id": "timeout",
+          "name": "Timeout and Deadline",
+          "intent": "Bound how long a caller may wait so resources are released predictably.",
+          "problem": "A stalled dependency can hold threads/connections indefinitely.",
+          "roles": ["Caller deadline", "Request budget", "Cancellation signal"],
+          "flow": "The caller propagates remaining time; the operation cancels when its deadline expires.",
+          "useCases": ["HTTP clients", "Database calls", "Fan-out requests"],
+          "tradeoffs": ["Predictable failure and resource recovery", "Too-short values create false failures"]
+        },
+        {
+          "id": "bulkhead",
+          "name": "Bulkhead",
+          "intent": "Isolate resources so one dependency or workload cannot consume the whole service.",
+          "problem": "One slow operation exhausts all threads/connections and stops unrelated work.",
+          "roles": ["Isolated pool", "Admission control", "Workload"],
+          "flow": "Each workload has a bounded pool/queue; excess work is rejected or deferred.",
+          "useCases": ["Separate critical and reporting APIs", "Per-dependency thread pools", "Tenant isolation"],
+          "tradeoffs": ["Limits failure blast radius", "Adds capacity partitioning and tuning"]
+        },
+        {
+          "id": "rate_limiting",
+          "name": "Rate Limiting",
+          "intent": "Bound how many requests a caller may make in a time window.",
+          "problem": "Bursts, abuse, or retries can overload a service.",
+          "roles": ["Caller identity", "Limiter", "Quota/policy"],
+          "flow": "The limiter records request capacity, admits allowed calls, and rejects/exposes retry information for excess calls.",
+          "useCases": ["Public API protection", "Tenant quotas", "Login abuse control"],
+          "tradeoffs": ["Predictable load", "Requires identity, clock, and distributed-counter decisions"]
+        },
+        {
+          "id": "idempotency",
+          "name": "Idempotency Key",
+          "intent": "Make a retried command produce one logical result.",
+          "problem": "A client may retry after losing the response even though the server processed the request.",
+          "roles": ["Client key", "Command", "Result store"],
+          "flow": "The server stores the key and result atomically; retries return the prior result instead of applying again.",
+          "useCases": ["Payments", "Order submission", "Provisioning APIs"],
+          "tradeoffs": ["Safe retries", "Key scope, retention, and conflict policy are required"]
+        }
+      ]
+    },
+    {
+      "name": "Discovery and Delivery",
+      "summary": "Connect and release independently deployable services with controlled configuration and rollout.",
+      "items": [
+        {
+          "id": "service_discovery",
+          "name": "Service Discovery",
+          "intent": "Resolve a logical service name to healthy current instances.",
+          "problem": "Dynamic container addresses cannot be hard-coded.",
+          "roles": ["Registry", "Service instance", "Client/load balancer"],
+          "flow": "Instances register/heartbeat; clients resolve a logical name and select a healthy endpoint.",
+          "useCases": ["Kubernetes/DNS", "Dynamic fleets", "Client-side load balancing"],
+          "tradeoffs": ["Dynamic scaling", "Requires registration health, caching, and stale-endpoint handling"]
+        },
+        {
+          "id": "sidecar",
+          "name": "Sidecar",
+          "intent": "Run a helper process beside a service to provide networking or operational capabilities.",
+          "problem": "Every service repeats mTLS, proxying, telemetry, or config concerns.",
+          "roles": ["Application container", "Sidecar", "Shared pod/host namespace"],
+          "flow": "The sidecar intercepts or assists traffic while the application keeps its business focus.",
+          "useCases": ["Service mesh proxies", "Log shippers", "Certificate agents"],
+          "tradeoffs": ["Separation and standardization", "More processes, resource use, and operational dependency"]
+        },
+        {
+          "id": "external_config",
+          "name": "Externalized Configuration",
+          "intent": "Keep environment-specific settings outside the service binary and inject them at runtime.",
+          "problem": "Code rebuilds or image changes are required just to alter environment configuration.",
+          "roles": ["Config source", "Service bootstrap", "Feature/config consumer"],
+          "flow": "The service loads/refreshes approved config from the environment, mounted files, or config service.",
+          "useCases": ["Endpoints", "Feature switches", "Timeouts and pool sizes"],
+          "tradeoffs": ["Reusable artifacts and fast environment changes", "Requires secret separation, versioning, and validation"]
+        },
+        {
+          "id": "blue_green_canary",
+          "name": "Blue-Green / Canary",
+          "intent": "Release a new version with controlled traffic and a fast rollback path.",
+          "problem": "Switching all traffic immediately increases release risk.",
+          "roles": ["Stable version", "Candidate version", "Router/traffic policy", "Metrics"],
+          "flow": "Route a small or alternate share to the candidate, evaluate health, then promote or roll back.",
+          "useCases": ["Service releases", "Schema-compatible migrations", "Behavior experiments"],
+          "tradeoffs": ["Reduced rollout risk", "Requires traffic splitting, compatibility, and monitoring"]
+        }
+      ]
+    },
+    {
+      "name": "Observability and Security",
+      "summary": "Make service behavior diagnosable while keeping identity, tokens, and data controlled.",
+      "items": [
+        {
+          "id": "distributed_tracing",
+          "name": "Distributed Tracing",
+          "intent": "Correlate one user request across all synchronous and asynchronous service hops.",
+          "problem": "A log in one service cannot explain end-to-end latency or failure location.",
+          "roles": ["Trace context", "Spans", "Collectors", "Sampling"],
+          "flow": "A trace ID and parent span propagate through each hop; each service records bounded timing metadata.",
+          "useCases": ["Latency diagnosis", "Error correlation", "Dependency maps"],
+          "tradeoffs": ["End-to-end visibility", "Instrumentation, sampling, and sensitive-data controls are required"]
+        },
+        {
+          "id": "health_check",
+          "name": "Health and Readiness Checks",
+          "intent": "Separate process liveness from readiness to receive real traffic.",
+          "problem": "A process may run while dependencies or initialization are not usable.",
+          "roles": ["Liveness", "Readiness", "Orchestrator"],
+          "flow": "The platform restarts failed processes, but routes traffic only to instances reporting ready.",
+          "useCases": ["Kubernetes probes", "Deploy checks", "Dependency warm-up"],
+          "tradeoffs": ["Safer routing and recovery", "Checks must be fast and avoid destructive work"]
+        },
+        {
+          "id": "centralized_auth",
+          "name": "Centralized Authentication / Token Validation",
+          "intent": "Verify identity once at trusted boundaries and propagate a short-lived, validated token or identity context.",
+          "problem": "Every service should not own passwords or trust arbitrary caller claims.",
+          "roles": ["Identity provider", "Gateway/service", "Token validator", "Policy"],
+          "flow": "A trusted issuer signs a token; services validate signature, audience, issuer, expiry, and scopes before use.",
+          "useCases": ["OAuth/OIDC APIs", "Service-to-service access", "Tenant authorization"],
+          "tradeoffs": ["Consistent identity and revocation model", "Token rotation, key distribution, and clock skew require care"]
+        },
+        {
+          "id": "cache_aside",
+          "name": "Cache-Aside",
+          "intent": "Read popular data from a cache and populate it only after a miss.",
+          "problem": "Repeated reads overload the authoritative store.",
+          "roles": ["Client/service", "Cache", "Source of truth"],
+          "flow": "Read cache first; on miss, read the source, store with a TTL, and return. Writes invalidate or update cache.",
+          "useCases": ["Profiles", "Catalog products", "Configuration snapshots"],
+          "tradeoffs": ["Lower read latency/load", "Stale data, stampede, and invalidation complexity"]
+        }
+      ]
+    }
+  ]
+}
