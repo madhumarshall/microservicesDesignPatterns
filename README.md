@@ -1,6 +1,6 @@
 # Microservices Architecture and Design Patterns
 
-A terminal-first Java/Python explorer for 28 common microservice architecture and design patterns.
+A terminal and browser Java/Python explorer for 28 common microservice architecture and design patterns.
 
 ## Start
 
@@ -21,6 +21,22 @@ Ubuntu/WSL:
 ```bash
 python3 /mnt/c/Agents/microservicesDesignPatterns/runManually.py
 ```
+
+Run the dependency-free browser UI (examples are displayed, never executed):
+
+```powershell
+python runManuallyUi.py
+```
+
+Git Bash/WSL:
+
+```bash
+./runManuallyUi.sh
+# or explicitly:
+python3 runManuallyUi.py
+```
+
+Open `http://127.0.0.1:8000/`. The UI exposes all groups and Java/Python snippets with search/filter, details, copy actions, Back/Home navigation, and a Quit action. `--host` and `--port` override the bind address.
 
 ## Groups
 
@@ -94,13 +110,15 @@ No pip/npm packages are required. Java is required only for Java compilation/run
 ## Modular layout
 
 - `runManually.py`: menus, clipboard, and presentation.
+- `runManuallyUi.py`: dependency-free local HTTP server and browser interface.
+- `runManuallyUi.sh`: executable Unix entry point that invokes Python.
 - `catalog.py`: catalog loading and validation.
 - `data/patterns.json`: grouped architecture metadata.
 - `snippets/java_catalog.py`: 28 Java snippets.
 - `snippets/python_catalog.py`: 28 Python snippets.
 - `snippets/languages.py`: language routing.
 - `live_debugger.py`: Python/JDB live tracing.
-- `tests/test_app.py`: complete-program, runtime, and CLI tests.
+- `tests/test_app.py`: complete-program, runtime, CLI, and local HTTP UI tests.
 
 ## Tests
 

@@ -4,7 +4,9 @@ import importlib.util
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -14,6 +16,7 @@ from catalog import PatternCatalog
 from live_debugger import run_java, run_python
 from snippets.java_catalog import JAVA_SNIPPETS
 from snippets.python_catalog import PYTHON_SNIPPETS
+from runManuallyUi import create_server
 
 
 class MicroservicesPatternsTests(unittest.TestCase):
@@ -108,6 +111,38 @@ class MicroservicesPatternsTests(unittest.TestCase):
         self.assertEqual(shown.returncode, 0, shown.stderr)
         self.assertIn("Transactional Outbox", shown.stdout)
         self.assertIn("COPYABLE SNIPPET", shown.stdout)
+
+    def test_ui_catalog_api_and_quit(self) -> None:
+        server = create_server()
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with urllib.request.urlopen(base + "/", timeout=5) as response:
+                page = response.read().decode()
+            self.assertIn("Search topics", page)
+            self.assertIn("Quit server", page)
+            self.assertIn("never executed", page)
+            with urllib.request.urlopen(base + "/api/catalog", timeout=5) as response:
+                payload = __import__("json").loads(response.read())
+            ids = {topic["id"] for group in payload["groups"] for topic in group["topics"]}
+            self.assertEqual(ids, set(self.catalog.by_id))
+            for topic_id in ids:
+                with urllib.request.urlopen(base + "/api/topic/" + topic_id, timeout=5) as response:
+                    topic = __import__("json").loads(response.read())
+                self.assertEqual(
+                    {item["code"] for item in topic["examples"]},
+                    {JAVA_SNIPPETS[topic_id], PYTHON_SNIPPETS[topic_id]},
+                )
+            request = urllib.request.Request(base + "/quit", method="POST")
+            with urllib.request.urlopen(request, timeout=5) as response:
+                self.assertEqual(response.status, 200)
+            thread.join(5)
+            self.assertFalse(thread.is_alive())
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(5)
 
 
 if __name__ == "__main__":
