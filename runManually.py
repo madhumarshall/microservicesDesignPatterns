@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from catalog import CatalogError, PatternCatalog
+from latest_updates import check_latest_updates, format_latest_updates
 from live_debugger import run_java, run_python
 from snippets.languages import LANGUAGE_LABELS, LANGUAGE_SNIPPETS, snippet
 
@@ -301,6 +302,7 @@ class MicroservicesExplorer:
             language = menu(
                 "Microservices Architecture and Design Patterns",
                 [
+                    ("Latest Updates - official docs and release notes", "latest"),
                     ("Java snippets", "java"),
                     ("Python snippets", "python"),
                 ],
@@ -308,6 +310,10 @@ class MicroservicesExplorer:
             )
             if language == EXIT:
                 return 0
+            if language == "latest":
+                print(format_latest_updates(check_latest_updates()))
+                input("\nEnter to return to the menu: ")
+                continue
             if self.language_menu(str(language)) == EXIT:
                 return 0
 
@@ -332,6 +338,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--live-manual", action="store_true")
     parser.add_argument("--raw-debug", action="store_true")
     parser.add_argument("--doctor", action="store_true")
+    parser.add_argument("--latest", action="store_true",
+                        help="Check a bounded set of official updates with cache fallback.")
     return parser.parse_args()
 
 
@@ -356,6 +364,9 @@ def main() -> int:
                 "pbcopy/wl-copy/xclip or cache-file fallback"
             ),
         }, indent=2))
+        return 0
+    if args.latest:
+        print(format_latest_updates(check_latest_updates()))
         return 0
     if args.list:
         app.list_patterns(args.language)

@@ -43,6 +43,21 @@ python3 runManuallyUi.py
 
 Open `http://127.0.0.1:8000/`. The UI exposes all groups and Java/Python snippets with search/filter, details, copy actions, Back/Home navigation, and a Quit action. `--host` and `--port` override the bind address.
 
+## Latest Updates
+
+Choose **Latest Updates** from the terminal or browser, or run:
+
+```bash
+python runManually.py --latest
+```
+
+The standard-library checker is limited to the official Spring Boot release
+feed, official Kubernetes release feed, and Microsoft's microservices
+architecture guide. It records a UTC checked-at time, exposes online/fallback
+status, and gives a learning-oriented explanation without inventing releases or
+features. Failed network/TLS checks use a prior local cache and then packaged
+source metadata.
+
 ## Groups
 
 1. Decomposition and Routing - 4
